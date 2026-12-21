@@ -92,6 +92,8 @@
 #[macro_use]
 extern crate std;
 
+use vstd::prelude::*;
+
 use core::cmp;
 use core::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Neg, Not};
 use core::option::Option;
@@ -116,9 +118,22 @@ use core::hint::black_box;
 ///
 /// [rust-timing-shield]:
 /// https://www.chosenplaintext.ca/open-source/rust-timing-shield/security
+#[verus_verify]
 #[derive(Copy, Clone, Debug)]
 pub struct Choice(u8);
 
+verus! {
+
+impl Choice {
+    /// Returns the raw `u8` representation of this `Choice`.
+    pub closed spec fn raw(self) -> u8 {
+        self.0
+    }
+}
+
+} // verus!
+
+#[verus_verify]
 impl Choice {
     /// Unwrap the `Choice` wrapper to reveal the underlying `u8`.
     ///
@@ -130,6 +145,7 @@ impl Choice {
     ///
     /// **To convert a `Choice` to a `bool`, use the `From` implementation instead.**
     #[inline]
+    #[verus_spec(returns self.raw())]
     pub fn unwrap_u8(&self) -> u8 {
         self.0
     }
@@ -643,11 +659,28 @@ where
 /// from these functions makes it difficult for the caller to reason
 /// about the result in constant time, and returning an incorrect
 /// value burdens the caller and increases the chance of bugs.
+#[verus_verify]
 #[derive(Clone, Copy, Debug)]
 pub struct CtOption<T> {
     value: T,
     is_some: Choice,
 }
+
+verus! {
+
+impl<T> CtOption<T> {
+    /// Returns the stored inner value of this `CtOption`.
+    pub closed spec fn spec_value(&self) -> T {
+        self.value
+    }
+
+    /// Returns the `Choice` tag indicating whether this `CtOption` is `Some`.
+    pub closed spec fn spec_is_some(&self) -> Choice {
+        self.is_some
+    }
+}
+
+} // verus!
 
 impl<T> From<CtOption<T>> for Option<T> {
     /// Convert the `CtOption<T>` wrapper into an `Option<T>`, depending on whether
@@ -668,6 +701,7 @@ impl<T> From<CtOption<T>> for Option<T> {
     }
 }
 
+#[verus_verify]
 impl<T> CtOption<T> {
     /// This method is used to construct a new `CtOption<T>` and takes
     /// a value of type `T`, and a `Choice` that determines whether
@@ -675,13 +709,16 @@ impl<T> CtOption<T> {
     /// false, the value will still be stored but its value is never
     /// exposed.
     #[inline]
+    #[verus_spec(result => ensures result.spec_value() == value && result.spec_is_some() == is_some)]
     pub fn new(value: T, is_some: Choice) -> CtOption<T> {
         CtOption {
             value: value,
             is_some: is_some,
         }
     }
+}
 
+impl<T> CtOption<T> {
     /// Returns the contained value, consuming the `self` value.
     ///
     /// # Panics

@@ -5,7 +5,7 @@
       "context": "unsafe {",
       "file": "src/lib.rs",
       "kind": "unsafe",
-      "line": 225,
+      "line": 241,
       "reason": "black_box performs a volatile read of its owned Copy parameter to act as a compiler optimization barrier; the reference is non-null, aligned, and valid for reads."
     },
     {
@@ -13,7 +13,7 @@
       "context": "unsafe { *((&ret as *const _) as *const cmp::Ordering) }",
       "file": "src/lib.rs",
       "kind": "unsafe",
-      "line": 564,
+      "line": 580,
       "reason": "cmp::Ordering is #[repr(i8)] and ret is selected from two valid cmp::Ordering values cast to i8, so transmuting back to cmp::Ordering preserves validity."
     }
   ],
