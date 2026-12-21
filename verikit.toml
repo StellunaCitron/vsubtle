@@ -1,0 +1,21 @@
+name = "vsubtle"
+upstream_crate = "subtle"
+upstream_version = "2.6.1"
+
+[stats]
+unplanned = []
+
+[tcb]
+
+[[tcb.allow]]
+file = "src/lib.rs"
+kind = "unsafe"
+symbol = "cmp::Ordering"
+reason = "cmp::Ordering is #[repr(i8)] and ret is selected from two valid cmp::Ordering values cast to i8, so transmuting back to cmp::Ordering preserves validity."
+
+# The scanner sees only the opening line of the multiline unsafe block in black_box.
+[[tcb.allow]]
+file = "src/lib.rs"
+kind = "unsafe"
+symbol = "unsafe {"
+reason = "black_box performs a volatile read of its owned Copy parameter to act as a compiler optimization barrier; the reference is non-null, aligned, and valid for reads."

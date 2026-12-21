@@ -1,0 +1,28 @@
+[package]
+name = "vsubtle"
+version = "2.6.1"
+edition = "2018"
+license = "BSD-3-Clause"
+
+[lib]
+name = "subtle"
+
+[features]
+const-generics = []
+core_hint_black_box = []
+default = ["std", "i128"]
+i128 = []
+nightly = []
+std = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }
+
+[package.metadata.verus]
+verify = true
+
+[dependencies]
+vstd = { version = "0.0.0-2026-12-13-1030", default-features = false }
+
+[dev-dependencies]
+rand = "0.8"
