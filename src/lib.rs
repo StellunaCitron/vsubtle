@@ -763,13 +763,19 @@ impl<T> CtOption<T> {
     {
         T::conditional_select(&f(), &self.value, self.is_some)
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// Returns a true `Choice` if this value is `Some`.
     #[inline]
+    #[verus_spec(returns self.spec_is_some())]
     pub fn is_some(&self) -> Choice {
         self.is_some
     }
+}
 
+impl<T> CtOption<T> {
     /// Returns a true `Choice` if this value is `None`.
     #[inline]
     pub fn is_none(&self) -> Choice {
