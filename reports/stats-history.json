@@ -52,5 +52,23 @@
       "verified_exec": 21,
       "verified_pct": 10.0
     }
+  },
+  {
+    "date": "2026-12-23",
+    "sha": "02890ed6971f38ff9da5df637aa55d92b8857655",
+    "totals": {
+      "budget": 210,
+      "mainline_apis": 14,
+      "proof_all": 0,
+      "proof_to_exec_ratio": 0.514,
+      "rust_mode": 534,
+      "spec_all": 18,
+      "trusted": 0,
+      "unplanned": 0,
+      "unverified": 175,
+      "verified_apis": 6,
+      "verified_exec": 35,
+      "verified_pct": 16.67
+    }
   }
 ]

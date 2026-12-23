@@ -3,12 +3,12 @@
   "modules": [
     {
       "module": "<root>",
-      "ms": 0,
-      "rlimit": 5140
+      "ms": 3,
+      "rlimit": 22286
     }
   ],
-  "rlimit": 5140,
-  "smt_run_ms": 0,
-  "verified": 7,
-  "wall_ms": 314
+  "rlimit": 22286,
+  "smt_run_ms": 3,
+  "verified": 12,
+  "wall_ms": 501
 }

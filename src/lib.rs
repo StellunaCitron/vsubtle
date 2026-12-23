@@ -718,6 +718,7 @@ impl<T> CtOption<T> {
     }
 }
 
+#[verus_verify]
 impl<T> CtOption<T> {
     /// Returns the contained value, consuming the `self` value.
     ///
@@ -725,6 +726,7 @@ impl<T> CtOption<T> {
     ///
     /// Panics if the value is none with a custom panic message provided by
     /// `msg`.
+    #[verus_spec(requires self.spec_is_some().raw() == 1u8, returns self.spec_value())]
     pub fn expect(self, msg: &str) -> T {
         assert_eq!(self.is_some.unwrap_u8(), 1, "{}", msg);
 
@@ -734,12 +736,15 @@ impl<T> CtOption<T> {
     /// This returns the underlying value but panics if it
     /// is not `Some`.
     #[inline]
+    #[verus_spec(requires self.spec_is_some().raw() == 1u8, returns self.spec_value())]
     pub fn unwrap(self) -> T {
         assert_eq!(self.is_some.unwrap_u8(), 1);
 
         self.value
     }
+}
 
+impl<T> CtOption<T> {
     /// This returns the underlying value if it is `Some`
     /// or the provided value otherwise.
     #[inline]
@@ -1033,17 +1038,33 @@ impl ConstantTimeLess for cmp::Ordering {
 }
 
 /// Wrapper type which implements an optimization barrier for all accesses.
+#[verus_verify]
 #[derive(Clone, Copy, Debug)]
 pub struct BlackBox<T: Copy>(T);
 
+verus! {
+
+impl<T: Copy> BlackBox<T> {
+    /// Returns the value stored in this `BlackBox`.
+    pub closed spec fn spec_value(&self) -> T {
+        self.0
+    }
+}
+
+} // verus!
+
+#[verus_verify]
 impl<T: Copy> BlackBox<T> {
     /// Constructs a new instance of `BlackBox` which will wrap the specified value.
     ///
     /// All access to the inner value will be mediated by a `black_box` optimization barrier.
+    #[verus_spec(result => ensures result.spec_value() == value)]
     pub fn new(value: T) -> Self {
         Self(value)
     }
+}
 
+impl<T: Copy> BlackBox<T> {
     /// Read the inner value, applying an optimization barrier on access.
     pub fn get(self) -> T {
         black_box(self.0)
