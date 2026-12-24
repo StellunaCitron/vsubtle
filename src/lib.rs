@@ -682,6 +682,26 @@ impl<T> CtOption<T> {
 
 } // verus!
 
+#[cfg(verus_keep_ghost)]
+verus! {
+
+impl<T> vstd::std_specs::convert::FromSpecImpl<CtOption<T>> for Option<T> {
+    open spec fn obeys_from_spec() -> bool {
+        true
+    }
+
+    open spec fn from_spec(source: CtOption<T>) -> Self {
+        if source.spec_is_some().raw() == 1u8 {
+            Some(source.spec_value())
+        } else {
+            None
+        }
+    }
+}
+
+} // verus!
+
+#[verus_verify]
 impl<T> From<CtOption<T>> for Option<T> {
     /// Convert the `CtOption<T>` wrapper into an `Option<T>`, depending on whether
     /// the underlying `is_some` `Choice` was a `0` or a `1` once unwrapped.
@@ -847,7 +867,10 @@ impl<T> CtOption<T> {
 
         Self::conditional_select(&self, &f, is_none)
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// Convert the `CtOption<T>` wrapper into an `Option<T>`, depending on whether
     /// the underlying `is_some` `Choice` was a `0` or a `1` once unwrapped.
     ///
@@ -860,6 +883,7 @@ impl<T> CtOption<T> {
     ///
     /// It's equivalent to the corresponding `From` impl, however this version is
     /// friendlier for type inference.
+    #[verus_spec(returns <Option<T> as vstd::std_specs::convert::FromSpec<CtOption<T>>>::from_spec(self))]
     pub fn into_option(self) -> Option<T> {
         self.into()
     }
