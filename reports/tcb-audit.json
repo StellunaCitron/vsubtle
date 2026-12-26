@@ -13,7 +13,7 @@
       "context": "unsafe { *((&ret as *const _) as *const cmp::Ordering) }",
       "file": "src/lib.rs",
       "kind": "unsafe",
-      "line": 580,
+      "line": 595,
       "reason": "cmp::Ordering is #[repr(i8)] and ret is selected from two valid cmp::Ordering values cast to i8, so transmuting back to cmp::Ordering preserves validity."
     }
   ],

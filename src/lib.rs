@@ -406,6 +406,7 @@ impl ConstantTimeEq for cmp::Ordering {
 //
 // #[inline] is specified on these function prototypes to signify that they
 #[allow(unused_attributes)] // should be in the actual implementation
+#[verus_verify]
 pub trait ConditionallySelectable: Copy {
     /// Select `a` or `b` according to `choice`.
     ///
@@ -433,6 +434,10 @@ pub trait ConditionallySelectable: Copy {
     /// ```
     #[inline]
     #[allow(unused_attributes)]
+    #[verus_spec(
+        requires choice.raw() == 0u8 || choice.raw() == 1u8,
+        returns if choice.raw() == 1u8 { *b } else { *a }
+    )]
     fn conditional_select(a: &Self, b: &Self, choice: Choice) -> Self;
 
     /// Conditionally assign `other` to `self`, according to `choice`.
@@ -455,6 +460,10 @@ pub trait ConditionallySelectable: Copy {
     /// # }
     /// ```
     #[inline]
+    #[verus_spec(
+        requires choice.raw() == 0u8 || choice.raw() == 1u8,
+        ensures *final(self) == (if choice.raw() == 1u8 { *other } else { *old(self) })
+    )]
     fn conditional_assign(&mut self, other: &Self, choice: Choice) {
         *self = Self::conditional_select(self, other, choice);
     }
@@ -482,6 +491,12 @@ pub trait ConditionallySelectable: Copy {
     /// # }
     /// ```
     #[inline]
+    #[verus_spec(
+        requires choice.raw() == 0u8 || choice.raw() == 1u8,
+        ensures
+            *final(a) == (if choice.raw() == 1u8 { *old(b) } else { *old(a) }),
+            *final(b) == (if choice.raw() == 1u8 { *old(a) } else { *old(b) })
+    )]
     fn conditional_swap(a: &mut Self, b: &mut Self, choice: Choice) {
         let t: Self = *a;
         a.conditional_assign(&b, choice);
@@ -682,6 +697,26 @@ impl<T> CtOption<T> {
 
 } // verus!
 
+#[cfg(verus_keep_ghost)]
+verus! {
+
+impl<T> vstd::std_specs::convert::FromSpecImpl<CtOption<T>> for Option<T> {
+    open spec fn obeys_from_spec() -> bool {
+        true
+    }
+
+    open spec fn from_spec(source: CtOption<T>) -> Self {
+        if source.spec_is_some().raw() == 1u8 {
+            Some(source.spec_value())
+        } else {
+            None
+        }
+    }
+}
+
+} // verus!
+
+#[verus_verify]
 impl<T> From<CtOption<T>> for Option<T> {
     /// Convert the `CtOption<T>` wrapper into an `Option<T>`, depending on whether
     /// the underlying `is_some` `Choice` was a `0` or a `1` once unwrapped.
@@ -718,6 +753,7 @@ impl<T> CtOption<T> {
     }
 }
 
+#[verus_verify]
 impl<T> CtOption<T> {
     /// Returns the contained value, consuming the `self` value.
     ///
@@ -725,6 +761,7 @@ impl<T> CtOption<T> {
     ///
     /// Panics if the value is none with a custom panic message provided by
     /// `msg`.
+    #[verus_spec(requires self.spec_is_some().raw() == 1u8, returns self.spec_value())]
     pub fn expect(self, msg: &str) -> T {
         assert_eq!(self.is_some.unwrap_u8(), 1, "{}", msg);
 
@@ -734,15 +771,23 @@ impl<T> CtOption<T> {
     /// This returns the underlying value but panics if it
     /// is not `Some`.
     #[inline]
+    #[verus_spec(requires self.spec_is_some().raw() == 1u8, returns self.spec_value())]
     pub fn unwrap(self) -> T {
         assert_eq!(self.is_some.unwrap_u8(), 1);
 
         self.value
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// This returns the underlying value if it is `Some`
     /// or the provided value otherwise.
     #[inline]
+    #[verus_spec(
+        requires self.spec_is_some().raw() == 0u8 || self.spec_is_some().raw() == 1u8,
+        returns if self.spec_is_some().raw() == 1u8 { self.spec_value() } else { def }
+    )]
     pub fn unwrap_or(self, def: T) -> T
     where
         T: ConditionallySelectable,
@@ -756,6 +801,14 @@ impl<T> CtOption<T> {
     /// This operates in constant time, because the provided closure
     /// is always called.
     #[inline]
+    #[verus_spec(result =>
+        requires
+            self.spec_is_some().raw() == 0u8 || self.spec_is_some().raw() == 1u8,
+            f.requires(()),
+        ensures
+            self.spec_is_some().raw() == 1u8 ==> result == self.spec_value(),
+            self.spec_is_some().raw() == 0u8 ==> f.ensures((), result),
+    )]
     pub fn unwrap_or_else<F>(self, f: F) -> T
     where
         T: ConditionallySelectable,
@@ -763,13 +816,19 @@ impl<T> CtOption<T> {
     {
         T::conditional_select(&f(), &self.value, self.is_some)
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// Returns a true `Choice` if this value is `Some`.
     #[inline]
+    #[verus_spec(returns self.spec_is_some())]
     pub fn is_some(&self) -> Choice {
         self.is_some
     }
+}
 
+impl<T> CtOption<T> {
     /// Returns a true `Choice` if this value is `None`.
     #[inline]
     pub fn is_none(&self) -> Choice {
@@ -836,7 +895,10 @@ impl<T> CtOption<T> {
 
         Self::conditional_select(&self, &f, is_none)
     }
+}
 
+#[verus_verify]
+impl<T> CtOption<T> {
     /// Convert the `CtOption<T>` wrapper into an `Option<T>`, depending on whether
     /// the underlying `is_some` `Choice` was a `0` or a `1` once unwrapped.
     ///
@@ -849,6 +911,7 @@ impl<T> CtOption<T> {
     ///
     /// It's equivalent to the corresponding `From` impl, however this version is
     /// friendlier for type inference.
+    #[verus_spec(returns <Option<T> as vstd::std_specs::convert::FromSpec<CtOption<T>>>::from_spec(self))]
     pub fn into_option(self) -> Option<T> {
         self.into()
     }
@@ -1027,17 +1090,33 @@ impl ConstantTimeLess for cmp::Ordering {
 }
 
 /// Wrapper type which implements an optimization barrier for all accesses.
+#[verus_verify]
 #[derive(Clone, Copy, Debug)]
 pub struct BlackBox<T: Copy>(T);
 
+verus! {
+
+impl<T: Copy> BlackBox<T> {
+    /// Returns the value stored in this `BlackBox`.
+    pub closed spec fn spec_value(&self) -> T {
+        self.0
+    }
+}
+
+} // verus!
+
+#[verus_verify]
 impl<T: Copy> BlackBox<T> {
     /// Constructs a new instance of `BlackBox` which will wrap the specified value.
     ///
     /// All access to the inner value will be mediated by a `black_box` optimization barrier.
+    #[verus_spec(result => ensures result.spec_value() == value)]
     pub fn new(value: T) -> Self {
         Self(value)
     }
+}
 
+impl<T: Copy> BlackBox<T> {
     /// Read the inner value, applying an optimization barrier on access.
     pub fn get(self) -> T {
         black_box(self.0)
